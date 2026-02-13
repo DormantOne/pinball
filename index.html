@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABX PROTOCOL: Clinical Pinball</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700;900&family=Orbitron:wght@400;700;900&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: #030306;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            user-select: none;
+        }
+        
+        #gameContainer {
+            display: flex;
+            width: 1200px;
+            height: 800px;
+            background: #07080d;
+            border: 2px solid #1a2332;
+            border-radius: 8px;
+            box-shadow: 0 0 120px rgba(0, 0, 0, 0.9), inset 0 0 60px rgba(0,0,0,0.5);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* ─── LEFT SIDE - BACKBOX ─── */
+        #backbox {
+            width: 340px;
+            height: 100%;
+            background: linear-gradient(180deg, #0d1118 0%, #050508 100%);
+            border-right: 2px solid #1a2332;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .backbox-header {
+            text-align: center;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(5, 217, 232, 0.2);
+        }
+        
+        .backbox-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #05d9e8, #ff2a6d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+        
+        .backbox-subtitle {
+            font-size: 10px;
+            color: #556677;
+            margin-top: 4px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+        
+        /* Score Display */
+        .score-section {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(5, 217, 232, 0.2);
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+        
+        .score-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: #556677;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+        
+        .score-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 38px;
+            font-weight: 900;
+            color: #05d9e8;
+            text-shadow: 0 0 25px rgba(5, 217, 232, 0.6);
+            margin: 4px 0;
+        }
+        
+        .hud-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            margin-top: 6px;
+        }
+        
+        .lives-display {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .life {
+            width: 12px;
+            height: 12px;
+            background: #ff2a6d;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #ff2a6d;
+            transition: all 0.3s;
+        }
+        
+        .life.lost { background: #222; box-shadow: none; }
+        
+        .ball-save-indicator {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: #f9c80e;
+            letter-spacing: 1px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .ball-save-indicator.active {
+            opacity: 1;
+            animation: blink 0.5s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0.3; } }
+        
+        .combo-display {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            color: #f9c80e;
+            text-align: center;
+            height: 16px;
+            margin-top: 4px;
+            text-shadow: 0 0 10px rgba(249, 200, 14, 0.5);
+        }
+        
+        /* ABX Selection Panel */
+        .selection-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: #ff2a6d;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        
+        .selection-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .selection-panel::-webkit-scrollbar { width: 3px; }
+        .selection-panel::-webkit-scrollbar-thumb { background: #1a2332; border-radius: 3px; }
+        
+        .abx-card {
+            background: rgba(15, 18, 25, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 5px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+            overflow: hidden;
+        }
+        .abx-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background: var(--abx-color);
+            opacity: 0.3;
+            transition: opacity 0.15s;
+        }
+        .abx-card:hover {
+            background: rgba(20, 24, 35, 0.95);
+            border-color: rgba(5, 217, 232, 0.3);
+            transform: translateX(3px);
+        }
+        .abx-card:hover::before { opacity: 0.8; }
+        .abx-card.selected {
+            background: rgba(5, 217, 232, 0.08);
+            border-color: rgba(5, 217, 232, 0.5);
+            box-shadow: 0 0 15px rgba(5, 217, 232, 0.15);
+        }
+        .abx-card.selected::before { opacity: 1; }
+        .abx-card.disabled { opacity: 0.25; pointer-events: none; }
+        
+        .abx-name {
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .abx-class {
+            font-size: 10px;
+            color: #556677;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .abx-coverage {
+            display: flex;
+            gap: 3px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .coverage-tag {
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.05);
+            color: #778;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .coverage-tag.covered {
+            background: rgba(5, 217, 232, 0.12);
+            color: #05d9e8;
+            border-color: rgba(5, 217, 232, 0.25);
+        }
+        
+        /* Drug Info Panel */
+        .drug-info {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 42, 109, 0.15);
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 12px;
+            min-height: 120px;
+        }
+        .drug-info-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: #ff2a6d;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+        .drug-info-content {
+            font-size: 12px;
+            color: #99a;
+            line-height: 1.5;
+        }
+        .drug-info-content strong { color: #ccd; }
+        .tox-warning {
+            color: #ff2a6d;
+            margin-top: 6px;
+            font-size: 11px;
+            padding: 4px 8px;
+            background: rgba(255, 42, 109, 0.08);
+            border-radius: 3px;
+            border-left: 2px solid #ff2a6d;
+        }
+        .target-highlight {
+            color: #f9c80e;
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(249, 200, 14, 0.3);
+        }
+        
+        /* ─── RIGHT SIDE - PLAYFIELD ─── */
+        #playfield {
+            flex: 1;
+            position: relative;
+            background: #050508;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Launch Area */
+        .launch-area {
+            position: absolute;
+            right: 12px;
+            bottom: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 5;
+        }
+        
+        .launch-power {
+            width: 8px;
+            height: 120px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            margin-bottom: 8px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,42,109,0.2);
+        }
+        .launch-power-fill {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(0deg, #ff2a6d, #f9c80e);
+            border-radius: 3px;
+            transition: height 0.05s;
+        }
+        
+        .launch-btn {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(180deg, #ff2a6d, #8b1538);
+            border: 2px solid rgba(255,42,109,0.5);
+            border-radius: 50%;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 42, 109, 0.3);
+            transition: all 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .launch-btn:active:not(:disabled) {
+            transform: scale(0.9);
+            box-shadow: 0 0 35px rgba(255, 42, 109, 0.7);
+        }
+        .launch-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+        
+        /* Instructions bar */
+        .instructions {
+            position: absolute;
+            bottom: 8px;
+            left: 12px;
+            right: 70px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid rgba(5, 217, 232, 0.15);
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 11px;
+            color: #445566;
+            z-index: 5;
+        }
+        .key {
+            display: inline-block;
+            padding: 1px 6px;
+            background: rgba(5, 217, 232, 0.1);
+            border: 1px solid rgba(5, 217, 232, 0.3);
+            border-radius: 3px;
+            color: #05d9e8;
+            font-weight: 700;
+            font-size: 10px;
+            margin: 0 2px;
+        }
+        
+        /* ─── OVERLAYS ─── */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(3, 3, 6, 0.96);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            text-align: center;
+            padding: 40px;
+        }
+        .hidden { display: none !important; }
+        
+        .title-main {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #05d9e8 0%, #ff2a6d 50%, #f9c80e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 6px;
+            margin-bottom: 16px;
+        }
+        .title-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #334455;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+        }
+        
+        .btn-primary {
+            padding: 16px 48px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            background: transparent;
+            color: #05d9e8;
+            border: 2px solid #05d9e8;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-top: 20px;
+        }
+        .btn-primary:hover {
+            background: #05d9e8;
+            color: #000;
+            box-shadow: 0 0 30px rgba(5, 217, 232, 0.4);
+        }
+        
+        .final-stats {
+            display: flex;
+            gap: 40px;
+            margin: 24px 0;
+        }
+        .stat-block {
+            text-align: center;
+        }
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 42px;
+            font-weight: 900;
+        }
+        .stat-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: #445566;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+        .perf-text {
+            color: #667788;
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+        
+        /* Volume control */
+        .vol-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 200;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 4px;
+            color: #556;
+            font-size: 18px;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .vol-btn:hover { color: #05d9e8; border-color: rgba(5,217,232,0.3); }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <!-- LEFT: BACKBOX -->
+    <div id="backbox">
+        <div class="backbox-header">
+            <div class="backbox-title">ABX Protocol</div>
+            <div class="backbox-subtitle">Antimicrobial Stewardship Sim</div>
+        </div>
+        
+        <div class="score-section">
+            <div class="score-label">Clinical Score</div>
+            <div class="score-value" id="scoreDisplay">0000</div>
+            <div class="hud-row">
+                <div class="lives-display" id="livesDisplay"></div>
+                <div class="ball-save-indicator" id="ballSaveInd">● BALL SAVE</div>
+            </div>
+            <div class="combo-display" id="comboDisplay"></div>
+        </div>
+        
+        <div class="selection-title">Select Protocol</div>
+        <div class="selection-panel" id="abxSelection"></div>
+        
+        <div class="drug-info" id="drugInfo">
+            <div class="drug-info-title">Intel Panel</div>
+            <div class="drug-info-content" id="drugInfoContent">
+                Select an antibiotic to view clinical data and coverage spectrum.
+            </div>
+        </div>
+    </div>
+    
+    <!-- RIGHT: PLAYFIELD -->
+    <div id="playfield">
+        <canvas id="gameCanvas" width="860" height="800"></canvas>
+        <button class="vol-btn" id="volBtn" title="Toggle Sound">🔊</button>
+        
+        <div class="launch-area">
+            <div class="launch-power">
+                <div class="launch-power-fill" id="launchPowerFill"></div>
+            </div>
+            <button class="launch-btn" id="launchBtn" disabled>▲</button>
+        </div>
+        
+        <div class="instructions">
+            Select ABX → Hold <span class="key">SPACE</span> to charge → Release to launch → 
+            <span class="key">←</span> <span class="key">→</span> flippers → 
+            Hit covered pathogens, avoid toxic organs
+        </div>
+        
+        <!-- START SCREEN -->
+        <div id="startScreen" class="overlay">
+            <h1 class="title-main">ABX Protocol</h1>
+            <div class="title-sub">Clinical Pinball Simulator</div>
+            <p style="color: #556677; max-width: 460px; font-size: 14px; line-height: 1.7;">
+                Master antibiotic stewardship through physics. 
+                Select the right drug. Eliminate pathogens your drug covers. 
+                Avoid organ toxicity. Save lives.
+            </p>
+            <button class="btn-primary" onclick="game.start()">Initialize System</button>
+        </div>
+        
+        <!-- GAME OVER SCREEN -->
+        <div id="gameOverScreen" class="overlay hidden">
+            <h1 class="title-main" style="font-size: 36px;">Protocol Ended</h1>
+            <div class="final-stats">
+                <div class="stat-block">
+                    <div class="stat-value" style="color: #05d9e8;" id="finalScore">0</div>
+                    <div class="stat-label">Final Score</div>
+                </div>
+                <div class="stat-block">
+                    <div class="stat-value" style="color: #2ecc71;" id="finalBugs">0</div>
+                    <div class="stat-label">Eliminated</div>
+                </div>
+                <div class="stat-block">
+                    <div class="stat-value" style="color: #ff2a6d;" id="finalAccuracy">0%</div>
+                    <div class="stat-label">Accuracy</div>
+                </div>
+            </div>
+            <p id="performanceText" class="perf-text"></p>
+            <button class="btn-primary" onclick="game.restart()">New Protocol</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════
+//  ABX DATABASE — Clinically accurate antibiotic coverage data
+// ══════════════════════════════════════════════════════════════════════
+const ABX_DATABASE = [
+    {
+        id: "vanco", name: "Vancomycin", class: "Glycopeptide", color: "#ff2a6d",
+        covers: ["MRSA", "MSSA", "C.diff", "Enterococcus"],
+        tox: ["Kidney"],
+        pearls: "First-line for MRSA. Red man syndrome with rapid infusion. Nephrotoxic — especially with aminoglycosides. Monitor troughs.",
+        resistance: "VRE"
+    },
+    {
+        id: "zosyn", name: "Pip-Tazo", class: "Penicillin + BLI", color: "#05d9e8",
+        covers: ["Pseudomonas", "Anaerobes", "MSSA", "Strep", "E.coli"],
+        tox: ["Kidney"],
+        pearls: "Broad ICU empiric coverage. No MRSA activity. Watch for platelet dysfunction. Synergistic nephrotoxicity with vancomycin.",
+        resistance: "ESBL"
+    },
+    {
+        id: "mero", name: "Meropenem", class: "Carbapenem", color: "#9d4edd",
+        covers: ["Pseudomonas", "ESBL", "Anaerobes", "MSSA", "Klebsiella"],
+        tox: ["Brain"],
+        pearls: "Reserve for ESBL/MDR. Lowers seizure threshold — avoid with valproate. No MRSA, no atypicals. Carbapenem stewardship critical.",
+        resistance: "CRE"
+    },
+    {
+        id: "cefepime", name: "Cefepime", class: "4th Gen Ceph", color: "#4cc9f0",
+        covers: ["Pseudomonas", "MSSA", "Strep", "E.coli", "Klebsiella"],
+        tox: ["Brain"],
+        pearls: "Excellent CNS penetration. Neurotoxicity in renal failure — confusion, myoclonus, seizures. Dose-adjust for CrCl.",
+        resistance: "ESBL"
+    },
+    {
+        id: "flagyl", name: "Metronidazole", class: "Nitroimidazole", color: "#2ecc71",
+        covers: ["Anaerobes", "C.diff", "Giardia"],
+        tox: ["Liver"],
+        pearls: "Anaerobic workhorse. Disulfiram reaction with alcohol. Metallic taste. Peripheral neuropathy with prolonged use.",
+        resistance: "Rare"
+    },
+    {
+        id: "azithro", name: "Azithromycin", class: "Macrolide", color: "#f9c80e",
+        covers: ["Atypicals", "Strep", "H.flu"],
+        tox: ["Heart"],
+        pearls: "Covers atypicals — Mycoplasma, Chlamydia, Legionella. QT prolongation risk. Check ECG baseline. Community pneumonia staple.",
+        resistance: "High in Strep"
+    }
+];
+
+// Pathogen bumper positions — arranged for good pinball geometry
+const PATHOGENS = [
+    { name: "MRSA",        x: 180, y: 160, color: "#ff2a6d", type: "Gram+",    radius: 28 },
+    { name: "Pseudomonas", x: 560, y: 160, color: "#05d9e8", type: "Gram-",    radius: 28 },
+    { name: "C.diff",      x: 370, y: 120, color: "#2ecc71", type: "Anaerobe", radius: 26 },
+    { name: "Anaerobes",   x: 260, y: 270, color: "#7209b7", type: "Mixed",    radius: 26 },
+    { name: "ESBL",        x: 480, y: 270, color: "#f9c80e", type: "Gram-",    radius: 26 },
+    { name: "MSSA",        x: 370, y: 230, color: "#4ecdc4", type: "Gram+",    radius: 26 },
+    { name: "Strep",       x: 170, y: 340, color: "#4895ef", type: "Gram+",    radius: 24 },
+    { name: "E.coli",      x: 570, y: 340, color: "#ffd166", type: "Gram-",    radius: 24 },
+    { name: "Atypicals",   x: 370, y: 340, color: "#f15bb5", type: "Atypical", radius: 24 },
+    { name: "H.flu",       x: 480, y: 130, color: "#e07a5f", type: "Gram-",    radius: 22 },
+    { name: "Klebsiella",  x: 260, y: 140, color: "#dda15e", type: "Gram-",    radius: 22 },
+    { name: "Enterococcus",x: 120, y: 250, color: "#bc6c25", type: "Gram+",    radius: 22 },
+    { name: "Giardia",     x: 620, y: 250, color: "#a7c957", type: "Parasite", radius: 20 }
+];
+
+const ORGANS = [
+    { name: "Kidney", x: 160, y: 470, color: "#5e548e", radius: 32 },
+    { name: "Brain",  x: 580, y: 470, color: "#5e548e", radius: 32 },
+    { name: "Heart",  x: 370, y: 440, color: "#5e548e", radius: 32 },
+    { name: "Liver",  x: 270, y: 530, color: "#5e548e", radius: 30 }
+];
+
+
+// ══════════════════════════════════════════════════════════════════════
+//  SOUND ENGINE — Web Audio API synthesizer for game sounds
+// ══════════════════════════════════════════════════════════════════════
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.masterGain = null;
+    }
+    
+    init() {
+        if (this.ctx) return;
+        try {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.3;
+            this.masterGain.connect(this.ctx.destination);
+        } catch(e) { this.enabled = false; }
+    }
+    
+    toggle() {
+        this.enabled = !this.enabled;
+        document.getElementById('volBtn').textContent = this.enabled ? '🔊' : '🔇';
+    }
+    
+    // Play a note with envelope
+    play(freq, type = 'sine', duration = 0.15, volume = 0.5, detune = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume * 0.5, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+    }
+    
+    // Composite sounds for game events
+    flipper() {
+        this.play(220, 'square', 0.06, 0.3);
+        this.play(330, 'square', 0.04, 0.2);
+    }
+    
+    launch() {
+        for (let i = 0; i < 5; i++) {
+            setTimeout(() => this.play(200 + i * 80, 'sawtooth', 0.08, 0.25), i * 30);
+        }
+    }
+    
+    bumperHit(covered) {
+        if (covered) {
+            this.play(523, 'sine', 0.1, 0.4);
+            this.play(659, 'sine', 0.1, 0.3);
+            setTimeout(() => this.play(784, 'sine', 0.15, 0.35), 50);
+        } else {
+            this.play(180, 'sawtooth', 0.2, 0.4);
+            this.play(120, 'sawtooth', 0.3, 0.3);
+        }
+    }
+    
+    targetHit() {
+        const notes = [523, 659, 784, 1047];
+        notes.forEach((n, i) => {
+            setTimeout(() => this.play(n, 'sine', 0.2, 0.35), i * 60);
+        });
+    }
+    
+    toxicity() {
+        this.play(150, 'sawtooth', 0.4, 0.5);
+        this.play(100, 'square', 0.5, 0.3);
+        setTimeout(() => this.play(80, 'sawtooth', 0.4, 0.4), 100);
+    }
+    
+    drain() {
+        this.play(300, 'sine', 0.15, 0.3);
+        setTimeout(() => this.play(200, 'sine', 0.2, 0.25), 100);
+        setTimeout(() => this.play(130, 'sine', 0.3, 0.2), 200);
+    }
+    
+    ballSave() {
+        this.play(440, 'sine', 0.1, 0.3);
+        setTimeout(() => this.play(554, 'sine', 0.1, 0.3), 80);
+        setTimeout(() => this.play(659, 'sine', 0.15, 0.35), 160);
+    }
+    
+    wallBounce() {
+        this.play(180 + Math.random() * 80, 'triangle', 0.04, 0.15);
+    }
+    
+    organSafe() {
+        this.play(440, 'sine', 0.08, 0.2);
+        this.play(554, 'sine', 0.08, 0.15);
+    }
+    
+    charge(power) {
+        // Rising tone as plunger charges
+        this.play(100 + power * 300, 'sine', 0.05, 0.1 + power * 0.15);
+    }
+    
+    slingshot() {
+        this.play(400, 'square', 0.05, 0.25);
+        this.play(500, 'triangle', 0.04, 0.2);
+    }
+    
+    combo(level) {
+        const base = 400 + level * 100;
+        this.play(base, 'sine', 0.15, 0.3);
+        setTimeout(() => this.play(base * 1.25, 'sine', 0.15, 0.3), 60);
+        setTimeout(() => this.play(base * 1.5, 'sine', 0.2, 0.35), 120);
+    }
+}
+
+
+// ══════════════════════════════════════════════════════════════════════
+//  VECTOR2 — Simple 2D vector math
+// ══════════════════════════════════════════════════════════════════════
+class Vec2 {
+    constructor(x = 0, y = 0) { this.x = x; this.y = y; }
+    add(v) { return new Vec2(this.x + v.x, this.y + v.y); }
+    sub(v) { return new Vec2(this.x - v.x, this.y - v.y); }
+    mult(n) { return new Vec2(this.x * n, this.y * n); }
+    mag() { return Math.sqrt(this.x * this.x + this.y * this.y); }
+    norm() { const m = this.mag(); return m < 0.0001 ? new Vec2(0, 0) : new Vec2(this.x / m, this.y / m); }
+    dot(v) { return this.x * v.x + this.y * v.y; }
+    rot(a) { const c = Math.cos(a), s = Math.sin(a); return new Vec2(this.x * c - this.y * s, this.x * s + this.y * c); }
+    copy() { return new Vec2(this.x, this.y); }
+    set(x, y) { this.x = x; this.y = y; return this; }
+}
+
+
+// ══════════════════════════════════════════════════════════════════════
+//  MAIN GAME CLASS
+// ══════════════════════════════════════════════════════════════════════
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.W = 860;
+        this.H = 800;
+        
+        this.sound = new SoundEngine();
+        
+        // Game state
+        this.score = 0;
+        this.lives = 3;
+        this.running = false;
+        this.bugsKilled = 0;
+        this.totalHits = 0;     // for accuracy
+        this.goodHits = 0;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.comboTimer = 0;
+        
+        // Ball physics — tuned for satisfying pinball feel
+        this.ball = {
+            pos: new Vec2(780, 650),
+            vel: new Vec2(0, 0),
+            radius: 10,
+            active: false,
+            color: '#ffffff',
+            trail: []     // position history for trail effect
+        };
+        
+        // Physics constants — carefully calibrated
+        this.GRAVITY = 0.18;           // slightly gentler for playability
+        this.FRICTION = 0.997;          // very low friction — ball keeps energy
+        this.WALL_BOUNCE = 0.65;        // walls absorb some energy
+        this.BUMPER_BOUNCE = 1.2;       // bumpers ADD energy (like real pinball)
+        this.FLIPPER_POWER = 16;        // strong flipper hit
+        this.MAX_SPEED = 22;            // speed cap prevents tunneling
+        
+        // Flippers — wider spread with longer reach for better coverage
+        this.leftFlipper = {
+            pivot: new Vec2(230, 700),   // pivot point
+            length: 110,
+            restAngle: 0.45,             // radians — angled down at rest
+            activeAngle: -0.65,          // swings up
+            angle: 0.45,
+            angVel: 0,
+            active: false,
+            width: 14
+        };
+        this.rightFlipper = {
+            pivot: new Vec2(530, 700),
+            length: 110,
+            restAngle: Math.PI - 0.45,
+            activeAngle: Math.PI + 0.65,
+            angle: Math.PI - 0.45,
+            angVel: 0,
+            active: false,
+            width: 14
+        };
+        
+        // Slingshot bumpers above flippers — bounce ball back into play
+        this.slingshots = [
+            { pos: new Vec2(160, 620), radius: 18, cooldown: 0 },  // left
+            { pos: new Vec2(600, 620), radius: 18, cooldown: 0 }   // right
+        ];
+        
+        // Guide rails / outlane protectors — wall segments that funnel ball to flippers
+        // Defined as line segments [x1, y1, x2, y2]
+        this.walls = [
+            // Left outlane protector — angled wall
+            [40, 600, 140, 680],
+            // Right outlane protector
+            [620, 680, 720, 600],
+            // Upper left guide
+            [40, 200, 40, 600],
+            // Upper right guide (launch lane boundary)
+            [720, 40, 720, 600],
+            // Top wall
+            [40, 40, 720, 40],
+            // Left wall
+            [40, 40, 40, 200],
+            // Drain funnel left
+            [140, 680, 200, 730],
+            // Drain funnel right
+            [560, 730, 620, 680],
+            // Upper arch left
+            [80, 80, 160, 55],
+            // Upper arch right
+            [580, 55, 660, 80],
+            // Mid-table guide left
+            [80, 400, 120, 500],
+            // Mid-table guide right
+            [640, 500, 680, 400],
+        ];
+        
+        // Launch lane
+        this.launchLane = { x: 740, top: 40, bottom: 700, width: 80 };
+        
+        // Ball save — active for first 8 seconds after each launch
+        this.ballSaveTimer = 0;
+        this.ballSaveActive = false;
+        
+        // Launch plunger
+        this.launchPower = 0;
+        this.launchCharging = false;
+        this.launchChargeTick = 0;
+        
+        // Selected antibiotic
+        this.selectedAbx = null;
+        this.targetBug = null;
+        
+        // Visual effects
+        this.particles = [];
+        this.floatingTexts = [];
+        this.screenShake = 0;
+        this.bgPulse = 0;
+        
+        // Render-time animation state for bumpers
+        this.bumperFlash = {};   // {bugName: flashTimer}
+        this.organFlash = {};
+        
+        // Track last update time for consistent physics
+        this.lastTime = performance.now();
+        this.accumulator = 0;
+        this.FIXED_DT = 1000 / 60;  // 60 Hz physics
+        
+        this.setupInput();
+        this.renderAbxSelection();
+        this.updateLivesDisplay();
+        this.loop();
+    }
+    
+    // ─── INPUT ─────────────────────────────────────────────────────
+    setupInput() {
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyZ') {
+                if (!this.leftFlipper.active) this.sound.flipper();
+                this.leftFlipper.active = true;
+                e.preventDefault();
+            }
+            if (e.code === 'ArrowRight' || e.code === 'Slash') {
+                if (!this.rightFlipper.active) this.sound.flipper();
+                this.rightFlipper.active = true;
+                e.preventDefault();
+            }
+            if (e.code === 'Space' && !this.ball.active && this.selectedAbx && this.running) {
+                this.launchCharging = true;
+                e.preventDefault();
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyZ') this.leftFlipper.active = false;
+            if (e.code === 'ArrowRight' || e.code === 'Slash') this.rightFlipper.active = false;
+            if (e.code === 'Space' && this.launchCharging) {
+                this.releaseLaunch();
+                e.preventDefault();
+            }
+        });
+        
+        // Launch button — hold to charge, release to fire
+        const btn = document.getElementById('launchBtn');
+        btn.addEventListener('mousedown', (e) => {
+            if (!this.ball.active && this.selectedAbx && this.running) {
+                this.launchCharging = true;
+            }
+        });
+        btn.addEventListener('mouseup', () => { if (this.launchCharging) this.releaseLaunch(); });
+        btn.addEventListener('mouseleave', () => { if (this.launchCharging) this.releaseLaunch(); });
+        // Touch support
+        btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!this.ball.active && this.selectedAbx && this.running) this.launchCharging = true;
+        });
+        btn.addEventListener('touchend', (e) => { e.preventDefault(); if (this.launchCharging) this.releaseLaunch(); });
+        
+        document.getElementById('volBtn').addEventListener('click', () => this.sound.toggle());
+    }
+    
+    // ─── ABX SELECTION UI ──────────────────────────────────────────
+    renderAbxSelection() {
+        const container = document.getElementById('abxSelection');
+        container.innerHTML = '';
+        
+        ABX_DATABASE.forEach(abx => {
+            const card = document.createElement('div');
+            card.className = 'abx-card';
+            card.style.setProperty('--abx-color', abx.color);
+            card.onclick = () => this.selectAbx(abx);
+            card.dataset.id = abx.id;
+            
+            // Build coverage tags
+            const allBugs = [...new Set(PATHOGENS.map(p => p.name))];
+            const tags = abx.covers.map(c =>
+                `<span class="coverage-tag covered">${c}</span>`
+            ).join('');
+            
+            card.innerHTML = `
+                <div class="abx-name" style="color: ${abx.color}">${abx.name}</div>
+                <div class="abx-class">${abx.class}</div>
+                <div class="abx-coverage">${tags}</div>
+            `;
+            container.appendChild(card);
+        });
+    }
+    
+    selectAbx(abx) {
+        if (this.ball.active) return;
+        this.sound.init(); // Initialize audio on first user interaction
+        
+        this.selectedAbx = abx;
+        // Pick a random target from covered pathogens (that exists on the board)
+        const boardBugs = PATHOGENS.map(p => p.name);
+        const validTargets = abx.covers.filter(c => boardBugs.includes(c));
+        this.targetBug = validTargets[Math.floor(Math.random() * validTargets.length)] || abx.covers[0];
+        this.ball.color = abx.color;
+        
+        // UI updates
+        document.querySelectorAll('.abx-card').forEach(card => {
+            card.classList.toggle('selected', card.dataset.id === abx.id);
+        });
+        
+        this.updateDrugInfo();
+        document.getElementById('launchBtn').disabled = false;
+    }
+    
+    updateDrugInfo() {
+        if (!this.selectedAbx) return;
+        const abx = this.selectedAbx;
+        document.getElementById('drugInfoContent').innerHTML = `
+            <strong style="color: ${abx.color}; font-size: 15px;">${abx.name}</strong> 
+            <span style="color: #556; font-size: 11px;">${abx.class}</span><br><br>
+            <strong>Coverage:</strong> ${abx.covers.join(', ')}<br>
+            <strong>Target:</strong> <span class="target-highlight">${this.targetBug}</span><br><br>
+            <span style="font-size: 11px; color: #778;">${abx.pearls}</span>
+            <div class="tox-warning">⚠ Toxicity: ${abx.tox.join(', ')}</div>
+        `;
+    }
+    
+    // ─── GAME STATE MANAGEMENT ─────────────────────────────────────
+    start() {
+        this.sound.init();
+        document.getElementById('startScreen').classList.add('hidden');
+        this.running = true;
+        this.resetBall();
+    }
+    
+    resetBall() {
+        this.ball.active = false;
+        this.ball.pos.set(780, 650);
+        this.ball.vel.set(0, 0);
+        this.ball.color = this.selectedAbx ? this.selectedAbx.color : '#ffffff';
+        this.ball.trail = [];
+        this.launchPower = 0;
+        this.launchCharging = false;
+        document.getElementById('launchPowerFill').style.height = '0%';
+        
+        if (!this.selectedAbx) {
+            document.getElementById('launchBtn').disabled = true;
+            document.getElementById('drugInfoContent').textContent = 'Select an antibiotic to view clinical data and coverage spectrum.';
+            document.querySelectorAll('.abx-card').forEach(c => c.classList.remove('selected'));
+        }
+        
+        this.ballSaveTimer = 0;
+        this.ballSaveActive = false;
+        document.getElementById('ballSaveInd').classList.remove('active');
+    }
+    
+    releaseLaunch() {
+        if (!this.selectedAbx || this.ball.active || !this.running) {
+            this.launchCharging = false;
+            this.launchPower = 0;
+            document.getElementById('launchPowerFill').style.height = '0%';
+            return;
+        }
+        
+        const power = Math.max(0.3, this.launchPower); // minimum launch power
+        this.ball.active = true;
+        
+        // Launch velocity — upward with slight leftward angle into the playfield
+        const speed = 12 + power * 14;
+        this.ball.vel.set(-2 - power * 2, -speed);
+        
+        this.launchCharging = false;
+        this.launchPower = 0;
+        document.getElementById('launchPowerFill').style.height = '0%';
+        document.getElementById('launchBtn').disabled = true;
+        
+        // Ball save for 8 seconds after launch
+        this.ballSaveTimer = 480; // 8 seconds at 60fps
+        this.ballSaveActive = true;
+        document.getElementById('ballSaveInd').classList.add('active');
+        
+        this.combo = 0;
+        this.comboTimer = 0;
+        
+        this.sound.launch();
+        this.addParticles(this.ball.pos.x, this.ball.pos.y, this.selectedAbx.color, 25);
+    }
+    
+    // ─── PHYSICS UPDATE (called at fixed timestep) ─────────────────
+    physicsStep() {
+        if (!this.running || !this.ball.active) return;
+        
+        const ball = this.ball;
+        const r = ball.radius;
+        
+        // ── Apply gravity
+        ball.vel.y += this.GRAVITY;
+        
+        // ── Apply very mild friction
+        ball.vel.x *= this.FRICTION;
+        ball.vel.y *= this.FRICTION;
+        
+        // ── Speed cap (prevents tunneling through objects)
+        const speed = ball.vel.mag();
+        if (speed > this.MAX_SPEED) {
+            ball.vel = ball.vel.norm().mult(this.MAX_SPEED);
+        }
+        
+        // ── Sub-step integration for collision accuracy
+        // Use 2 sub-steps at high speed
+        const steps = speed > 12 ? 3 : (speed > 6 ? 2 : 1);
+        const dt = 1 / steps;
+        
+        for (let s = 0; s < steps; s++) {
+            ball.pos = ball.pos.add(ball.vel.mult(dt));
+            
+            // ── Wall collisions (line segments)
+            this.walls.forEach(w => this.collideLineSegment(w[0], w[1], w[2], w[3]));
+            
+            // ── Launch lane walls
+            if (ball.pos.x > this.launchLane.x - r && ball.pos.y < this.launchLane.bottom) {
+                // Inside or near launch lane
+                if (ball.vel.y < -2) {
+                    // Going up in launch lane is fine
+                } else if (ball.pos.x < this.launchLane.x + 10) {
+                    // Left wall of launch lane
+                    // Only block if ball is clearly inside the lane
+                    if (ball.pos.y > this.launchLane.top + 60) {
+                        ball.pos.x = this.launchLane.x - r;
+                        ball.vel.x = Math.min(ball.vel.x, -Math.abs(ball.vel.x) * 0.5);
+                    }
+                }
+            }
+            
+            // ── Boundary walls
+            if (ball.pos.x < 40 + r) { ball.pos.x = 40 + r; ball.vel.x = Math.abs(ball.vel.x) * this.WALL_BOUNCE; this.sound.wallBounce(); }
+            if (ball.pos.x > 720 - r && ball.pos.y < 590) { ball.pos.x = 720 - r; ball.vel.x = -Math.abs(ball.vel.x) * this.WALL_BOUNCE; this.sound.wallBounce(); }
+            if (ball.pos.y < 40 + r) { ball.pos.y = 40 + r; ball.vel.y = Math.abs(ball.vel.y) * this.WALL_BOUNCE; this.sound.wallBounce(); }
+            
+            // ── Flipper collisions
+            this.collideFlipperImproved(this.leftFlipper);
+            this.collideFlipperImproved(this.rightFlipper);
+            
+            // ── Slingshot bumpers
+            this.slingshots.forEach(sl => {
+                if (sl.cooldown > 0) { sl.cooldown--; return; }
+                const d = ball.pos.sub(sl.pos).mag();
+                if (d < r + sl.radius) {
+                    const normal = ball.pos.sub(sl.pos).norm();
+                    ball.pos = sl.pos.add(normal.mult(r + sl.radius + 1));
+                    ball.vel = normal.mult(Math.max(ball.vel.mag(), 10) * 1.1);
+                    sl.cooldown = 10;
+                    this.sound.slingshot();
+                    this.addParticles(sl.pos.x, sl.pos.y, '#05d9e8', 8);
+                    this.screenShake = 5;
+                }
+            });
+            
+            // ── Pathogen bumper collisions
+            PATHOGENS.forEach(bug => {
+                const d = ball.pos.sub(new Vec2(bug.x, bug.y)).mag();
+                const hitDist = r + bug.radius;
+                if (d < hitDist) {
+                    const normal = ball.pos.sub(new Vec2(bug.x, bug.y)).norm();
+                    // Push ball out of overlap
+                    ball.pos = new Vec2(bug.x, bug.y).add(normal.mult(hitDist + 2));
+                    // Bounce with energy boost (pinball bumpers add energy)
+                    const currentSpeed = ball.vel.mag();
+                    ball.vel = normal.mult(Math.max(currentSpeed, 8) * this.BUMPER_BOUNCE);
+                    
+                    this.onHitPathogen(bug);
+                }
+            });
+            
+            // ── Organ collisions
+            ORGANS.forEach(organ => {
+                const d = ball.pos.sub(new Vec2(organ.x, organ.y)).mag();
+                const hitDist = r + organ.radius;
+                if (d < hitDist) {
+                    const normal = ball.pos.sub(new Vec2(organ.x, organ.y)).norm();
+                    ball.pos = new Vec2(organ.x, organ.y).add(normal.mult(hitDist + 2));
+                    ball.vel = normal.mult(Math.max(ball.vel.mag(), 8) * 0.9);
+                    
+                    this.onHitOrgan(organ);
+                }
+            });
+        }
+        
+        // ── Ball trail
+        ball.trail.push(ball.pos.copy());
+        if (ball.trail.length > 14) ball.trail.shift();
+        
+        // ── Drain detection
+        if (ball.pos.y > this.H + 20) {
+            this.onDrain();
+        }
+        
+        // ── Ball save timer
+        if (this.ballSaveTimer > 0) {
+            this.ballSaveTimer--;
+            if (this.ballSaveTimer <= 0) {
+                this.ballSaveActive = false;
+                document.getElementById('ballSaveInd').classList.remove('active');
+            }
+        }
+        
+        // ── Combo timer
+        if (this.comboTimer > 0) {
+            this.comboTimer--;
+            if (this.comboTimer <= 0) this.combo = 0;
+        }
+    }
+    
+    // ── Line segment collision (for walls/guides)
+    collideLineSegment(x1, y1, x2, y2) {
+        const ball = this.ball;
+        const r = ball.radius;
+        
+        const lineVec = new Vec2(x2 - x1, y2 - y1);
+        const lineLen = lineVec.mag();
+        if (lineLen < 0.1) return;
+        const lineDir = lineVec.norm();
+        
+        const toBall = ball.pos.sub(new Vec2(x1, y1));
+        let t = toBall.dot(lineDir) / lineLen;
+        t = Math.max(0, Math.min(1, t));
+        
+        const closest = new Vec2(x1 + lineDir.x * t * lineLen, y1 + lineDir.y * t * lineLen);
+        const diff = ball.pos.sub(closest);
+        const dist = diff.mag();
+        
+        if (dist < r + 4) { // 4px wall thickness
+            const normal = dist > 0.01 ? diff.norm() : new Vec2(-lineVec.y, lineVec.x).norm();
+            const overlap = (r + 4) - dist;
+            ball.pos = ball.pos.add(normal.mult(overlap + 0.5));
+            
+            const velDotN = ball.vel.dot(normal);
+            if (velDotN < 0) {
+                ball.vel = ball.vel.sub(normal.mult(velDotN * (1 + this.WALL_BOUNCE)));
+                this.sound.wallBounce();
+            }
+        }
+    }
+    
+    // ── Improved flipper collision with angular momentum transfer
+    collideFlipperImproved(f) {
+        const ball = this.ball;
+        const r = ball.radius;
+        
+        const cos = Math.cos(f.angle);
+        const sin = Math.sin(f.angle);
+        const tipX = f.pivot.x + cos * f.length;
+        const tipY = f.pivot.y + sin * f.length;
+        
+        const lineVec = new Vec2(tipX - f.pivot.x, tipY - f.pivot.y);
+        const lineLen = lineVec.mag();
+        const lineDir = lineVec.norm();
+        
+        const toBall = ball.pos.sub(f.pivot);
+        let t = toBall.dot(lineDir) / lineLen;
+        t = Math.max(0, Math.min(1, t));
+        
+        const closest = new Vec2(
+            f.pivot.x + lineDir.x * t * lineLen,
+            f.pivot.y + lineDir.y * t * lineLen
+        );
+        const diff = ball.pos.sub(closest);
+        const dist = diff.mag();
+        const hitRadius = r + f.width / 2;
+        
+        if (dist < hitRadius) {
+            const normal = dist > 0.01 ? diff.norm() : new Vec2(0, -1);
+            
+            // Push out of overlap
+            ball.pos = closest.add(normal.mult(hitRadius + 1));
+            
+            // Reflect velocity
+            const velDotN = ball.vel.dot(normal);
+            if (velDotN < 0) {
+                ball.vel = ball.vel.sub(normal.mult(velDotN * 1.6));
+            }
+            
+            // If flipper is actively swinging, add massive upward impulse
+            if (f.active) {
+                const hitPointDist = t * lineLen; // how far along the flipper
+                const leverMultiplier = 0.5 + t * 0.8; // tip hits harder
+                const flipImpulse = this.FLIPPER_POWER * leverMultiplier;
+                
+                // Direction: perpendicular to flipper, upward biased
+                const perpX = -sin;
+                const perpY = cos;
+                const isLeft = f.pivot.x < 400;
+                const upDir = isLeft ? new Vec2(-perpX, -perpY) : new Vec2(perpX, perpY);
+                
+                // Ensure we always push upward
+                if (upDir.y > 0) { upDir.x = -upDir.x; upDir.y = -upDir.y; }
+                
+                ball.vel = ball.vel.add(upDir.mult(flipImpulse));
+                
+                // Add slight horizontal push toward center
+                const toCenter = (380 - ball.pos.x) * 0.02;
+                ball.vel.x += toCenter;
+                
+                this.screenShake = 6;
+                this.addParticles(closest.x, closest.y, '#05d9e8', 10);
+            }
+        }
+    }
+    
+    // ─── COLLISION HANDLERS ────────────────────────────────────────
+    onHitPathogen(bug) {
+        if (!this.selectedAbx) return;
+        // Cooldown check via bumperFlash
+        if (this.bumperFlash[bug.name] && this.bumperFlash[bug.name] > 15) return;
+        
+        this.totalHits++;
+        const isCovered = this.selectedAbx.covers.includes(bug.name);
+        const isTarget = bug.name === this.targetBug;
+        
+        if (isCovered) {
+            this.goodHits++;
+            this.combo++;
+            this.comboTimer = 180; // 3 second combo window
+            if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+            
+            const comboMult = Math.min(this.combo, 5);
+            let points = isTarget ? 1000 * comboMult : 300 * comboMult;
+            this.score += points;
+            this.bugsKilled++;
+            
+            if (isTarget) {
+                this.addFloatingText(`TARGET! +${points}`, bug.x, bug.y - 10, "#f9c80e", 26);
+                this.addParticles(bug.x, bug.y, bug.color, 45);
+                this.sound.targetHit();
+                this.screenShake = 12;
+                this.bgPulse = 1.0;
+                
+                // Pick new target
+                const boardBugs = PATHOGENS.map(p => p.name);
+                const valid = this.selectedAbx.covers.filter(c => boardBugs.includes(c));
+                this.targetBug = valid[Math.floor(Math.random() * valid.length)];
+                this.updateDrugInfo();
+            } else {
+                this.addFloatingText(`SUSCEPTIBLE +${points}`, bug.x, bug.y - 10, "#05d9e8", 18);
+                this.addParticles(bug.x, bug.y, bug.color, 20);
+                this.sound.bumperHit(true);
+                this.screenShake = 6;
+            }
+            
+            if (this.combo > 1) {
+                document.getElementById('comboDisplay').textContent = `COMBO x${this.combo}`;
+                this.sound.combo(this.combo);
+            }
+        } else {
+            // Resistant — penalty
+            this.score = Math.max(0, this.score - 200);
+            this.combo = 0;
+            this.addFloatingText(`RESISTANT! -200`, bug.x, bug.y - 10, "#ff2a6d", 22);
+            this.addParticles(bug.x, bug.y, "#444", 15);
+            this.sound.bumperHit(false);
+            this.screenShake = 8;
+            document.getElementById('comboDisplay').textContent = '';
+        }
+        
+        this.bumperFlash[bug.name] = 30;
+        this.updateHUD();
+    }
+    
+    onHitOrgan(organ) {
+        if (!this.selectedAbx) return;
+        if (this.organFlash[organ.name] && this.organFlash[organ.name] > 15) return;
+        
+        const isToxic = this.selectedAbx.tox.includes(organ.name);
+        
+        if (isToxic) {
+            this.score = Math.max(0, this.score - 500);
+            this.combo = 0;
+            this.addFloatingText(`TOXICITY! -500`, organ.x, organ.y - 10, "#ff2a6d", 24);
+            this.addParticles(organ.x, organ.y, "#ff2a6d", 40);
+            this.sound.toxicity();
+            this.screenShake = 20;
+            this.bgPulse = 1.0;
+            document.getElementById('comboDisplay').textContent = '';
+            
+            // Lose a life from toxicity
+            this.lives--;
+            if (this.lives <= 0) {
+                this.gameOver();
+                return;
+            }
+            this.updateLivesDisplay();
+        } else {
+            this.score += 100;
+            this.addFloatingText(`SAFE PASSAGE +100`, organ.x, organ.y - 10, "#2ecc71", 16);
+            this.addParticles(organ.x, organ.y, "#2ecc71", 12);
+            this.sound.organSafe();
+        }
+        
+        this.organFlash[organ.name] = 30;
+        this.updateHUD();
+    }
+    
+    onDrain() {
+        if (this.ballSaveActive) {
+            // Ball save! Return ball to flippers
+            this.ball.pos.set(380, 600);
+            this.ball.vel.set((Math.random() - 0.5) * 4, -10);
+            this.ballSaveActive = false;
+            this.ballSaveTimer = 0;
+            document.getElementById('ballSaveInd').classList.remove('active');
+            this.addFloatingText('BALL SAVED!', 380, 580, '#f9c80e', 28);
+            this.sound.ballSave();
+            this.screenShake = 8;
+            return;
+        }
+        
+        this.lives--;
+        this.sound.drain();
+        
+        if (this.lives <= 0) {
+            this.gameOver();
+        } else {
+            this.updateLivesDisplay();
+            this.selectedAbx = null;
+            this.targetBug = null;
+            this.resetBall();
+        }
+    }
+    
+    // ─── UPDATE LOOP ───────────────────────────────────────────────
+    update() {
+        if (!this.running) return;
+        
+        // Screen shake decay
+        if (this.screenShake > 0) this.screenShake *= 0.88;
+        if (this.screenShake < 0.5) this.screenShake = 0;
+        
+        // Background pulse decay
+        if (this.bgPulse > 0) this.bgPulse *= 0.95;
+        
+        // Launch charge
+        if (this.launchCharging && !this.ball.active) {
+            this.launchPower = Math.min(1, this.launchPower + 0.018);
+            document.getElementById('launchPowerFill').style.height = (this.launchPower * 100) + '%';
+            
+            // Charging sound tick
+            this.launchChargeTick++;
+            if (this.launchChargeTick % 8 === 0) {
+                this.sound.charge(this.launchPower);
+            }
+        } else {
+            this.launchChargeTick = 0;
+        }
+        
+        // Flipper animation
+        this.animateFlipper(this.leftFlipper);
+        this.animateFlipper(this.rightFlipper);
+        
+        // Physics (fixed timestep)
+        this.physicsStep();
+        
+        // Update particles
+        this.particles = this.particles.filter(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.12;
+            p.vx *= 0.98;
+            p.life -= 0.018;
+            return p.life > 0;
+        });
+        
+        // Update floating text
+        this.floatingTexts = this.floatingTexts.filter(t => {
+            t.y += t.vy;
+            t.vy *= 0.96;
+            t.life -= 0.012;
+            return t.life > 0;
+        });
+        
+        // Decrement flash timers
+        for (const k in this.bumperFlash) {
+            if (this.bumperFlash[k] > 0) this.bumperFlash[k]--;
+        }
+        for (const k in this.organFlash) {
+            if (this.organFlash[k] > 0) this.organFlash[k]--;
+        }
+    }
+    
+    animateFlipper(f) {
+        const target = f.active ? f.activeAngle : f.restAngle;
+        const prev = f.angle;
+        f.angle += (target - f.angle) * (f.active ? 0.45 : 0.2);
+        f.angVel = f.angle - prev;
+    }
+    
+    // ─── RENDERING ─────────────────────────────────────────────────
+    draw() {
+        const ctx = this.ctx;
+        
+        // Clear with slight trail effect for motion blur
+        ctx.fillStyle = 'rgba(5, 5, 8, 0.35)';
+        ctx.fillRect(0, 0, this.W, this.H);
+        
+        ctx.save();
+        
+        // Screen shake
+        if (this.screenShake > 0.5) {
+            ctx.translate(
+                (Math.random() - 0.5) * this.screenShake,
+                (Math.random() - 0.5) * this.screenShake
+            );
+        }
+        
+        // ── Background
+        this.drawBackground(ctx);
+        
+        // ── Table geometry (walls, guides)
+        this.drawWalls(ctx);
+        
+        // ── Slingshots
+        this.drawSlingshots(ctx);
+        
+        // ── Pathogens
+        PATHOGENS.forEach(bug => this.drawPathogen(ctx, bug));
+        
+        // ── Organs
+        ORGANS.forEach(organ => this.drawOrgan(ctx, organ));
+        
+        // ── Flippers
+        this.drawFlipper(ctx, this.leftFlipper);
+        this.drawFlipper(ctx, this.rightFlipper);
+        
+        // ── Ball trail
+        this.drawBallTrail(ctx);
+        
+        // ── Ball
+        this.drawBall(ctx);
+        
+        // ── Particles
+        this.drawParticles(ctx);
+        
+        // ── Floating text
+        this.drawFloatingText(ctx);
+        
+        // ── Drain area glow
+        this.drawDrainZone(ctx);
+        
+        ctx.restore();
+    }
+    
+    drawBackground(ctx) {
+        // Subtle radial gradient
+        const grd = ctx.createRadialGradient(380, 350, 50, 380, 400, 500);
+        grd.addColorStop(0, `rgba(5, 217, 232, ${0.03 + this.bgPulse * 0.08})`);
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, this.W, this.H);
+        
+        // Playfield border glow
+        ctx.strokeStyle = `rgba(5, 217, 232, ${0.1 + this.bgPulse * 0.2})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(38, 38, 684, 720);
+    }
+    
+    drawWalls(ctx) {
+        ctx.strokeStyle = 'rgba(5, 217, 232, 0.25)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        
+        this.walls.forEach(w => {
+            ctx.beginPath();
+            ctx.moveTo(w[0], w[1]);
+            ctx.lineTo(w[2], w[3]);
+            ctx.stroke();
+        });
+        
+        // Launch lane
+        ctx.strokeStyle = 'rgba(5, 217, 232, 0.15)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(this.launchLane.x, this.launchLane.top);
+        ctx.lineTo(this.launchLane.x, this.launchLane.bottom);
+        ctx.stroke();
+        
+        // Top arch
+        ctx.strokeStyle = 'rgba(255, 42, 109, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(380, 40, 220, 0, Math.PI, true);
+        ctx.stroke();
+    }
+    
+    drawSlingshots(ctx) {
+        this.slingshots.forEach(sl => {
+            const flash = sl.cooldown > 5;
+            const grd = ctx.createRadialGradient(sl.pos.x, sl.pos.y, 2, sl.pos.x, sl.pos.y, sl.radius);
+            grd.addColorStop(0, flash ? '#05d9e8' : 'rgba(5, 217, 232, 0.4)');
+            grd.addColorStop(1, flash ? 'rgba(5, 217, 232, 0.5)' : 'rgba(5, 217, 232, 0.1)');
+            
+            ctx.beginPath();
+            ctx.arc(sl.pos.x, sl.pos.y, sl.radius, 0, Math.PI * 2);
+            ctx.fillStyle = grd;
+            if (flash) { ctx.shadowBlur = 15; ctx.shadowColor = '#05d9e8'; }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            // Triangle marker inside
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.lineWidth = 2;
+            const s = sl.radius * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(sl.pos.x, sl.pos.y - s);
+            ctx.lineTo(sl.pos.x - s * 0.866, sl.pos.y + s * 0.5);
+            ctx.lineTo(sl.pos.x + s * 0.866, sl.pos.y + s * 0.5);
+            ctx.closePath();
+            ctx.stroke();
+        });
+    }
+    
+    drawPathogen(ctx, bug) {
+        const isTarget = this.selectedAbx && bug.name === this.targetBug;
+        const isCovered = this.selectedAbx && this.selectedAbx.covers.includes(bug.name);
+        const flash = this.bumperFlash[bug.name] || 0;
+        const t = Date.now();
+        
+        // Target ring — pulsing dashed circle
+        if (isTarget) {
+            const pulse = Math.sin(t / 120) * 10;
+            ctx.save();
+            ctx.strokeStyle = '#f9c80e';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.lineDashOffset = t / 30;
+            ctx.beginPath();
+            ctx.arc(bug.x, bug.y, bug.radius + 14 + pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+        
+        // Glow for covered bugs
+        if (isCovered && !isTarget) {
+            ctx.strokeStyle = 'rgba(5, 217, 232, 0.15)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(bug.x, bug.y, bug.radius + 8, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        
+        // Main body
+        const flashScale = flash > 0 ? 1 + flash * 0.015 : 1;
+        const r = bug.radius * flashScale;
+        
+        const grd = ctx.createRadialGradient(bug.x - 4, bug.y - 4, r * 0.1, bug.x, bug.y, r);
+        grd.addColorStop(0, flash > 0 ? '#fff' : this.lighten(bug.color, 0.3));
+        grd.addColorStop(0.5, bug.color);
+        grd.addColorStop(1, this.darken(bug.color, 0.4));
+        
+        ctx.beginPath();
+        ctx.arc(bug.x, bug.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = grd;
+        ctx.shadowBlur = isTarget ? 20 : (flash > 0 ? 25 : 8);
+        ctx.shadowColor = isTarget ? '#f9c80e' : bug.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        // Inner detail — bacterium-like pattern
+        ctx.strokeStyle = `rgba(255,255,255,${isCovered ? 0.2 : 0.08})`;
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+            const a = (t / 3000 + i * 2.094) % (Math.PI * 2);
+            ctx.beginPath();
+            ctx.arc(bug.x, bug.y, r * (0.4 + i * 0.15), a, a + 1.5);
+            ctx.stroke();
+        }
+        
+        // Label
+        ctx.fillStyle = isTarget ? '#f9c80e' : (isCovered ? '#fff' : 'rgba(255,255,255,0.5)');
+        ctx.font = `bold ${isTarget ? 12 : 10}px Rajdhani`;
+        ctx.textAlign = 'center';
+        ctx.fillText(bug.name, bug.x, bug.y + r + 14);
+        
+        // Type label
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.font = '8px Rajdhani';
+        ctx.fillText(bug.type, bug.x, bug.y + r + 24);
+    }
+    
+    drawOrgan(ctx, organ) {
+        const isDanger = this.selectedAbx && this.selectedAbx.tox.includes(organ.name);
+        const flash = this.organFlash[organ.name] || 0;
+        const t = Date.now();
+        
+        // Danger ring
+        if (isDanger) {
+            const pulse = Math.sin(t / 180) * 6;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 42, 109, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 3]);
+            ctx.lineDashOffset = -t / 25;
+            ctx.beginPath();
+            ctx.arc(organ.x, organ.y, organ.radius + 10 + pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+        
+        // Body
+        const r = organ.radius * (flash > 0 ? 1 + flash * 0.01 : 1);
+        const baseColor = isDanger ? '#ff2a6d' : organ.color;
+        
+        const grd = ctx.createRadialGradient(organ.x, organ.y, r * 0.1, organ.x, organ.y, r);
+        grd.addColorStop(0, flash > 0 ? '#fff' : this.lighten(baseColor, 0.2));
+        grd.addColorStop(0.6, baseColor);
+        grd.addColorStop(1, this.darken(baseColor, 0.5));
+        
+        ctx.beginPath();
+        ctx.arc(organ.x, organ.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = grd;
+        ctx.shadowBlur = isDanger ? 20 : 8;
+        ctx.shadowColor = isDanger ? '#ff2a6d' : baseColor;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        // Cross/plus icon inside
+        ctx.strokeStyle = `rgba(255,255,255,${isDanger ? 0.4 : 0.15})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(organ.x - r * 0.35, organ.y);
+        ctx.lineTo(organ.x + r * 0.35, organ.y);
+        ctx.moveTo(organ.x, organ.y - r * 0.35);
+        ctx.lineTo(organ.x, organ.y + r * 0.35);
+        ctx.stroke();
+        
+        // Label
+        ctx.fillStyle = isDanger ? '#ff2a6d' : 'rgba(255,255,255,0.5)';
+        ctx.font = 'bold 11px Rajdhani';
+        ctx.textAlign = 'center';
+        ctx.fillText(organ.name, organ.x, organ.y + r + 16);
+        
+        if (isDanger) {
+            ctx.fillStyle = 'rgba(255, 42, 109, 0.6)';
+            ctx.font = 'bold 9px Orbitron';
+            ctx.fillText('⚠ TOXIC', organ.x, organ.y + r + 27);
+        }
+    }
+    
+    drawFlipper(ctx, f) {
+        const cos = Math.cos(f.angle);
+        const sin = Math.sin(f.angle);
+        const tipX = f.pivot.x + cos * f.length;
+        const tipY = f.pivot.y + sin * f.length;
+        
+        const glowColor = f.active ? '#05d9e8' : 'rgba(200, 210, 230, 0.8)';
+        
+        // Glow
+        ctx.shadowBlur = f.active ? 25 : 10;
+        ctx.shadowColor = glowColor;
+        
+        // Main flipper body — tapered (wider at pivot, narrower at tip)
+        ctx.strokeStyle = glowColor;
+        ctx.lineWidth = f.active ? 16 : 14;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(f.pivot.x, f.pivot.y);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        
+        // Inner highlight
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(f.pivot.x, f.pivot.y);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        
+        ctx.shadowBlur = 0;
+        
+        // Pivot dot
+        ctx.beginPath();
+        ctx.arc(f.pivot.x, f.pivot.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = f.active ? '#05d9e8' : '#556';
+        ctx.fill();
+    }
+    
+    drawBallTrail(ctx) {
+        const trail = this.ball.trail;
+        if (trail.length < 2 || !this.ball.active) return;
+        
+        for (let i = 0; i < trail.length - 1; i++) {
+            const alpha = (i / trail.length) * 0.4;
+            const size = (i / trail.length) * this.ball.radius * 0.8;
+            ctx.beginPath();
+            ctx.arc(trail[i].x, trail[i].y, size, 0, Math.PI * 2);
+            ctx.fillStyle = this.colorAlpha(this.ball.color, alpha);
+            ctx.fill();
+        }
+    }
+    
+    drawBall(ctx) {
+        if (!this.ball.active && !this.selectedAbx) return;
+        
+        const b = this.ball;
+        const grd = ctx.createRadialGradient(b.pos.x - 3, b.pos.y - 3, 0, b.pos.x, b.pos.y, b.radius);
+        grd.addColorStop(0, '#fff');
+        grd.addColorStop(0.35, this.lighten(b.color, 0.3));
+        grd.addColorStop(1, b.color);
+        
+        ctx.beginPath();
+        ctx.arc(b.pos.x, b.pos.y, b.radius, 0, Math.PI * 2);
+        ctx.fillStyle = grd;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = b.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        // Specular highlight
+        ctx.beginPath();
+        ctx.arc(b.pos.x - 3, b.pos.y - 3, b.radius * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fill();
+    }
+    
+    drawDrainZone(ctx) {
+        // Red warning glow at the drain between flippers
+        const drainGrd = ctx.createLinearGradient(200, 730, 200, 800);
+        drainGrd.addColorStop(0, 'rgba(255, 42, 109, 0.05)');
+        drainGrd.addColorStop(1, 'rgba(255, 42, 109, 0.15)');
+        ctx.fillStyle = drainGrd;
+        ctx.fillRect(200, 730, 360, 70);
+        
+        // Ball save indicator on playfield
+        if (this.ballSaveActive) {
+            const pulse = Math.sin(Date.now() / 200) * 0.3 + 0.7;
+            ctx.strokeStyle = `rgba(249, 200, 14, ${pulse * 0.5})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(210, 760);
+            ctx.lineTo(550, 760);
+            ctx.stroke();
+        }
+    }
+    
+    drawParticles(ctx) {
+        this.particles.forEach(p => {
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+    }
+    
+    drawFloatingText(ctx) {
+        this.floatingTexts.forEach(t => {
+            const alpha = Math.max(0, t.life);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = t.color;
+            ctx.font = `bold ${t.size}px Rajdhani`;
+            ctx.textAlign = 'center';
+            
+            // Drop shadow
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = t.color;
+            ctx.fillText(t.text, t.x, t.y);
+            ctx.shadowBlur = 0;
+        });
+        ctx.globalAlpha = 1;
+    }
+    
+    // ─── VISUAL HELPERS ────────────────────────────────────────────
+    addFloatingText(text, x, y, color, size = 16) {
+        this.floatingTexts.push({ text, x, y, color, size, life: 1.0, vy: -2.5 });
+    }
+    
+    addParticles(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+            const speed = 2 + Math.random() * 6;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 2,
+                life: 0.7 + Math.random() * 0.3,
+                color,
+                size: 1.5 + Math.random() * 4
+            });
+        }
+    }
+    
+    darken(hex, factor) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const r = Math.floor((num >> 16) * (1 - factor));
+        const g = Math.floor(((num >> 8) & 0xFF) * (1 - factor));
+        const b = Math.floor((num & 0xFF) * (1 - factor));
+        return `rgb(${r},${g},${b})`;
+    }
+    
+    lighten(hex, factor) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const r = Math.min(255, Math.floor((num >> 16) + (255 - (num >> 16)) * factor));
+        const g = Math.min(255, Math.floor(((num >> 8) & 0xFF) + (255 - ((num >> 8) & 0xFF)) * factor));
+        const b = Math.min(255, Math.floor((num & 0xFF) + (255 - (num & 0xFF)) * factor));
+        return `rgb(${r},${g},${b})`;
+    }
+    
+    colorAlpha(hex, alpha) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        return `rgba(${num >> 16},${(num >> 8) & 0xFF},${num & 0xFF},${alpha})`;
+    }
+    
+    // ─── HUD ───────────────────────────────────────────────────────
+    updateHUD() {
+        const display = Math.max(0, this.score).toString().padStart(4, '0');
+        document.getElementById('scoreDisplay').textContent = display;
+    }
+    
+    updateLivesDisplay() {
+        const container = document.getElementById('livesDisplay');
+        container.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+            const div = document.createElement('div');
+            div.className = 'life' + (i >= this.lives ? ' lost' : '');
+            container.appendChild(div);
+        }
+    }
+    
+    // ─── GAME OVER ─────────────────────────────────────────────────
+    gameOver() {
+        this.running = false;
+        this.ball.active = false;
+        
+        document.getElementById('gameOverScreen').classList.remove('hidden');
+        document.getElementById('finalScore').textContent = Math.max(0, this.score);
+        document.getElementById('finalBugs').textContent = this.bugsKilled;
+        
+        const accuracy = this.totalHits > 0 ? Math.round((this.goodHits / this.totalHits) * 100) : 0;
+        document.getElementById('finalAccuracy').textContent = accuracy + '%';
+        
+        let msg;
+        if (this.score >= 5000) msg = "Outstanding stewardship. Chief of Infectious Disease material.";
+        else if (this.score >= 3000) msg = "Solid clinical judgment. Patients are in good hands.";
+        else if (this.score >= 1000) msg = "Acceptable protocol adherence. Review sensitivity reports.";
+        else msg = "Consult ID before next prescription. More study needed.";
+        
+        document.getElementById('performanceText').textContent = msg;
+    }
+    
+    restart() {
+        this.score = 0;
+        this.lives = 3;
+        this.bugsKilled = 0;
+        this.totalHits = 0;
+        this.goodHits = 0;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.selectedAbx = null;
+        this.targetBug = null;
+        this.particles = [];
+        this.floatingTexts = [];
+        this.bumperFlash = {};
+        this.organFlash = {};
+        
+        this.resetBall();
+        this.updateHUD();
+        this.updateLivesDisplay();
+        document.getElementById('comboDisplay').textContent = '';
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        this.running = true;
+    }
+    
+    // ─── MAIN LOOP ─────────────────────────────────────────────────
+    loop() {
+        this.update();
+        this.draw();
+        requestAnimationFrame(() => this.loop());
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════════════
+const game = new Game();
+</script>
+</body>
+</html>
